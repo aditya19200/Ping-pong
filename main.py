@@ -1,41 +1,60 @@
+import sys
+import random
 import pygame
-from game.game_engine import GameEngine
 
-# Initialize pygame/Start application
+# initialize mixer before pygame for low-latency sound
+pygame.mixer.pre_init(44100, -16, 2, 512)
 pygame.init()
+pygame.mixer.init()
 
-# Screen dimensions
-WIDTH, HEIGHT = 800, 600
-SCREEN = pygame.display.set_mode((WIDTH, HEIGHT))
-pygame.display.set_caption("Ping Pong - Pygame Version")
+# import the engine from the package (use package-relative import so
+# running `python -m ping-pong.main` works)
+from .game.game_engine import GameEngine
 
-# Colors
-WHITE = (255, 255, 255)
-BLACK = (0, 0, 0)
-
-# Clock
-clock = pygame.time.Clock()
+WIDTH, HEIGHT = 960, 540
 FPS = 60
 
-# Game loop
-engine = GameEngine(WIDTH, HEIGHT)
 
 def main():
+    random.seed()
+
+    screen = pygame.display.set_mode((WIDTH, HEIGHT))
+    pygame.display.set_caption("Pygame Ping Pong")
+    clock = pygame.time.Clock()
+
+    engine = GameEngine(WIDTH, HEIGHT)
+
     running = True
+    paused = False
+
     while running:
-        SCREEN.fill(BLACK)
+        # handle system events
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
+            elif event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    running = False
+                elif event.key == pygame.K_SPACE:
+                    paused = not paused
 
-        engine.handle_input()
-        engine.update()
-        engine.render(SCREEN)
+        # update & draw
+        if not paused and not engine.game_over:
+            engine.handle_input()
+            engine.update()
+
+        engine.render(screen)
+
+        # if someone won, show replay menu (blocks until user chooses)
+        if engine.game_over:
+            engine.show_replay_menu(screen)
 
         pygame.display.flip()
         clock.tick(FPS)
 
     pygame.quit()
+    sys.exit(0)
+
 
 if __name__ == "__main__":
     main()
